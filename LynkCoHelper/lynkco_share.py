@@ -107,6 +107,25 @@ def _find_article(value) -> dict:
 
 
 
+def _describe_article_response(value, depth: int = 0) -> str:
+    """仅输出响应字段名和数据类型，避免把文章标题、ID 等内容写入日志。"""
+    if depth >= 3:
+        return type(value).__name__
+    if isinstance(value, dict):
+        parts = []
+        for key, child in list(value.items())[:30]:
+            if isinstance(child, (dict, list)):
+                parts.append(f"{key}: {_describe_article_response(child, depth + 1)}")
+            else:
+                parts.append(f"{key}: {type(child).__name__}")
+        return "{" + ", ".join(parts) + "}"
+    if isinstance(value, list):
+        if not value:
+            return "list[empty]"
+        return f"list[{len(value)}] -> " + _describe_article_response(value[0], depth + 1)
+    return type(value).__name__
+
+
 class LynkCoShareClient:
     def __init__(self, token: str):
         if not token:
@@ -201,8 +220,8 @@ class LynkCoShareClient:
                 if found:
                     return found
                 print(
-                    f"[警告] get_latest_article: 第 {page_no} 页未命中\"文章\"类型内容，"
-                    f"接口返回 code={resp_json.get('code')!r}"
+                    f"[警告] get_latest_article: 第 {page_no} 页未命中文章，"
+                    f"接口返回 code={resp_json.get('code')!r}；响应结构={_describe_article_response(resp_json)}"
                 )
             except Exception as e:
                 print(f"[警告] get_latest_article: 第 {page_no} 页请求异常: {e}")
