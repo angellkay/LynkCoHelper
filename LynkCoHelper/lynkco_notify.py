@@ -212,6 +212,23 @@ def _format_task_line(task: dict) -> str:
 def build_markdown_report(result: dict) -> str:
     """生成纯数据统计报告，不包含签到、分享或任务清单。"""
     lines = []
+    # 签到信息仅通过 GET 接口读取，不调用签到、补签或领取奖励接口。
+    continue_data = (result.get("continue_info") or {}).get("data") or {}
+    continue_days = continue_data.get("continueDays")
+    sign_card = continue_data.get("signCardNumber")
+    lines.append("### ℹ️ 签到")
+    if continue_days is not None:
+        lines.append(f"- 连续签到：**{continue_days} 天**")
+    if sign_card is not None:
+        lines.append(f"- 签到卡剩余：**{sign_card} 张**")
+
+    task_list = _extract_task_list(result.get("task_list") or {})
+    if task_list:
+        lines.append("\\n### 📋 签到任务")
+        for task in task_list:
+            if isinstance(task, dict):
+                lines.append(_format_task_line(task))
+
     energy = result.get("energy_after") or {}
     member = result.get("member_after") or {}
     grade = result.get("energy_grade_after") or {}
