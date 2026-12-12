@@ -234,7 +234,7 @@ def build_markdown_report(result: dict) -> str:
     lines.append(f"- 累计获得：**{income_point}**")
     lines.append(f"- 待过期：**{expire_point}**")
 
-    lines.append("\\n### ⚡ 能量体")
+    lines.append("\n### ⚡ 能量体")
     lines.append(f"- 当前数量：**{growth}**")
     if daily_growth is not None:
         sign = "+" if daily_growth >= 0 else ""
@@ -255,7 +255,7 @@ def build_markdown_report(result: dict) -> str:
             sign = "+" if amount >= 0 else ""
             lines.append(f"  - {reason}：**{sign}{amount}**")
 
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 def send_telegram_notification(title: str, markdown_body: str,
                                bot_token: str = None,
