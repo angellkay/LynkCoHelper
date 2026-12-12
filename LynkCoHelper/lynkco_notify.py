@@ -210,95 +210,35 @@ def _format_task_line(task: dict) -> str:
 
 
 def build_markdown_report(result: dict) -> str:
+    """生成纯数据统计报告，不包含签到、分享或任务清单。"""
     lines = []
-    if result.get("already_signed"):
-        lines.append("### ℹ️ 签到")
-        lines.append("- 今日已签到，无需重复签到")
-    else:
-        sign_result = result.get("sign_result") or {}
-        sign_ok = bool(sign_result.get("success"))
-        sign_data = sign_result.get("data") or {}
-        if sign_ok:
-            lines.append("### ✅ 签到成功")
-        else:
-            lines.append("### ❌ 签到失败")
-            lines.append(f"- {sign_result.get('message', '未知错误')}")
+    energy = result.get("energy_after") or {}
+    member = result.get("member_after") or {}
+    grade = result.get("energy_grade_after") or {}
 
-    continue_data = (result.get("continue_info") or {}).get("data") or {}
-    continue_days = continue_data.get("continueDays")
-    sign_card = continue_data.get("signCardNumber")
-    if continue_days is not None:
-        lines.append(f"- 连续签到：**{continue_days} 天**")
-    if sign_card is not None:
-        lines.append(f"- 签到卡剩余：**{sign_card} 张**")
-
-    task_list = _extract_task_list(result.get("task_list") or {})
-    if task_list:
-        lines.append("\n### 📋 签到任务")
-        for task in task_list:
-            if isinstance(task, dict):
-                lines.append(_format_task_line(task))
-
-    share_result = result.get("share_result")
-    if share_result is not None:
-        lines.append("\n### 🔗 分享任务")
-        if share_result.get("ok"):
-            lines.append("- 状态：**上报成功**")
-            article_title = share_result.get("articleTitle")
-            if article_title:
-                lines.append(f"- 分享文章：{article_title}")
-        else:
-            detail = share_result.get("detail") or {}
-            lines.append(f"- 状态：**失败**（{detail.get('message', '详情见日志')}）")
-
-    point_before = _extract_point(result.get("energy_before") or {})
-    point_after = _extract_point(result.get("energy_after") or {})
-    income_point = _extract_income_point(result.get("energy_after") or {})
-    expire_point = _extract_expire_point(result.get("energy_after") or {})
-
-    growth = _extract_growth(result.get("member_after") or {})
-    energy_level = _extract_energy_level(result.get("member_after") or {})
-    next_energy = _extract_next_energy(result.get("energy_grade_after") or {})
+    point = _extract_point(energy)
+    income_point = _extract_income_point(energy)
+    expire_point = _extract_expire_point(energy)
+    growth = _extract_growth(member)
+    energy_level = _extract_energy_level(member)
+    next_energy = _extract_next_energy(grade)
 
     flow_details = _extract_flow_details(result.get("energy_growth_flow") or {})
-    flow_growth_total = _flow_growth_total(flow_details)
-
-    run_growth_delta = _growth_delta(
-        result.get("member_before") or {},
-        result.get("member_after") or {},
-    )
-
-    # “今日增加”优先使用今天实际的能量流水总和。
-    # 这样即使脚本在奖励到账后再次运行，也不会误报为 0。
-    daily_growth = flow_growth_total if flow_growth_total is not None else run_growth_delta
-
+    daily_growth = result.get("daily_growth")
+    if daily_growth is None:
+        daily_growth = _flow_growth_total(flow_details)
     projected_days = _project_days(next_energy, daily_growth)
 
-    lines.append("\n### 💰 Co积分")
-    try:
-        delta = int(point_after) - int(point_before)
-        delta_str = (
-            f"（+{delta}）" if delta > 0
-            else (f"（{delta}）" if delta < 0 else "（无变化）")
-        )
-    except (ValueError, TypeError):
-        delta_str = ""
-    lines.append(f"- {point_before} → **{point_after}** {delta_str}".rstrip())
+    lines.append("### 💰 Co积分")
+    lines.append(f"- 当前余额：**{point}**")
     lines.append(f"- 累计获得：**{income_point}**")
     lines.append(f"- 待过期：**{expire_point}**")
 
-    lines.append("\n### ⚡ 能量体")
-    lines.append(f"- 当前：**{growth}**")
+    lines.append("\\n### ⚡ 能量体")
+    lines.append(f"- 当前数量：**{growth}**")
     if daily_growth is not None:
         sign = "+" if daily_growth >= 0 else ""
-        try:
-            current_value = int(growth)
-            start_of_day = current_value - int(daily_growth)
-            lines.append(
-                f"- 今日增加：**{sign}{daily_growth}**（{start_of_day} → {growth}）"
-            )
-        except (ValueError, TypeError):
-            lines.append(f"- 今日增加：**{sign}{daily_growth}**")
+        lines.append(f"- 今日变动：**{sign}{daily_growth}**")
     if energy_level != "?":
         lines.append(f"- 等级：**{energy_level}**")
     if next_energy != "?":
@@ -306,17 +246,16 @@ def build_markdown_report(result: dict) -> str:
         if projected_days is not None:
             lines.append(f"- 按今日增幅预计：**约 {projected_days} 天**")
         elif daily_growth == 0:
-            lines.append("- 按今日增幅预计：**今日无增加，暂无法估算**")
+            lines.append("- 今日无增加，暂无法估算升级时间")
         elif daily_growth is not None and daily_growth < 0:
-            lines.append("- 按今日增幅预计：**今日为负增长，暂无法估算**")
+            lines.append("- 今日为负增长，暂无法估算升级时间")
     if flow_details:
-        lines.append("- 今日增加明细：")
+        lines.append("- 今日能量体变动明细：")
         for reason, amount in flow_details:
             sign = "+" if amount >= 0 else ""
             lines.append(f"  - {reason}：**{sign}{amount}**")
 
-    return "\n".join(lines)
-
+    return "\\n".join(lines)
 
 def send_telegram_notification(title: str, markdown_body: str,
                                bot_token: str = None,
