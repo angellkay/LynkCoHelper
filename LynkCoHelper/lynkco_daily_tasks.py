@@ -21,6 +21,7 @@ EP_MY_ENERGY = "/app/energy/myEnergy"
 EP_MEMBER_INFO = "/app/member/service/memberInFo"
 EP_ENERGY_GRADE_INFO = "/app/user/privilegePackage/energyGradeInfo"
 EP_ENERGY_GROWTH_FLOW = "/app/energy/growth/flow"
+EP_TASK_LIST = "/up/api/v1/userReward/getTaskList"
 ENERGY_HISTORY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "energy_history.json")
 
 
@@ -42,6 +43,11 @@ def get_energy_growth_flow(client: LynkCoSignClient) -> dict:
         EP_ENERGY_GROWTH_FLOW,
         params={"pageSize": 50, "pageNum": 1},
     ).json()
+
+
+def get_task_list(client: LynkCoSignClient) -> dict:
+    """只读查询签到任务进度，不执行任务。"""
+    return client._request("GET", EP_TASK_LIST).json()
 
 
 def _load_energy_history() -> list:
@@ -76,6 +82,8 @@ def run_daily_statistics(token: str) -> dict:
         "energy_after": get_my_energy(client),
         "member_after": get_member_info(client),
         "energy_grade_after": get_energy_grade_info(client),
+        "continue_info": client.get_continue_days(),
+        "task_list": get_task_list(client),
     }
     try:
         result["energy_growth_flow"] = get_energy_growth_flow(client)
