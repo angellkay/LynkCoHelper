@@ -210,7 +210,7 @@ def _format_task_line(task: dict) -> str:
 
 
 def build_markdown_report(result: dict) -> str:
-    """生成纯数据统计报告，不包含签到、分享或任务清单。"""
+    """生成签到状态、签到任务进度、Co积分和能量体统计报告。"""
     lines = []
     # 签到信息仅通过 GET 接口读取，不调用签到、补签或领取奖励接口。
     continue_data = (result.get("continue_info") or {}).get("data") or {}
@@ -224,7 +224,7 @@ def build_markdown_report(result: dict) -> str:
 
     task_list = _extract_task_list(result.get("task_list") or {})
     if task_list:
-        lines.append("\\n### 📋 签到任务")
+        lines.append("\n### 📋 签到任务")
         for task in task_list:
             if isinstance(task, dict):
                 lines.append(_format_task_line(task))
