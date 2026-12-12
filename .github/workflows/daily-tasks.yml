@@ -1,4 +1,4 @@
-# 每日自动执行领克App签到 + 分享，并通过 Telegram 推送结果。
+# 每日只统计领克App Co积分与能量体，并推送结果。
 name: LynkCoHelperRunner
 
 permissions:
@@ -25,7 +25,7 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         if [ -f ./LynkCoHelper/requirements.txt ]; then pip install -r ./LynkCoHelper/requirements.txt; fi
-    - name: Run sign-in and notify
+    - name: Run daily statistics and notify
       env:
         LYNKCO_REFRESH_TOKEN: ${{ secrets.LYNKCO_REFRESH_TOKEN }}
         LYNKCO_DEVICE_ID: ${{ secrets.LYNKCO_DEVICE_ID }}
