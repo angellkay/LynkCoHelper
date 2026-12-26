@@ -1,14 +1,10 @@
-# 每日只统计领克App Co积分与能量体，并推送结果。
+# 手动统计领克App Co积分与能量体；暂时停用每日自动统计。
 name: LynkCoHelperRunner
 
 permissions:
   contents: write
 
 on:
-  schedule:
-    # 每天北京时间 02:00 执行；GitHub 调度可能有延迟
-    - cron: "0 2 * * *"
-      timezone: "Asia/Shanghai"
   workflow_dispatch:
 
 jobs:
